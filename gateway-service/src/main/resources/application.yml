@@ -1,0 +1,21 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Routes statiques : lb:// fait retrouver l'adresse des services dans Eureka (load balancing)
+          routes:
+            - id: r1
+              uri: lb://CUSTOMER-SERVICE
+              predicates:
+                - Path=/customers/**
+            - id: r2
+              uri: lb://EBANK-SERVICE
+              predicates:
+                - Path=/accounts/**
+          # Routes dynamiques : une route par service enregistré dans Eureka
+          # (ex : /customer-service/customers, /ebank-service/accounts)
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
