@@ -30,6 +30,11 @@ public class EbankService {
         addCustomer(bankAccount);
         return bankAccount;
     }
+    public List<BankAccount> getBankAccountsByCustomerId(Long customerId){
+        List<BankAccount> bankAccounts = bankAccountRepository.findByCustomerId(customerId);
+        bankAccounts.forEach(this::addCustomer);
+        return bankAccounts;
+    }
     public BankAccount save(BankAccount bankAccount){
         bankAccount.setId(UUID.randomUUID().toString());
         bankAccount.setDate(new Date());

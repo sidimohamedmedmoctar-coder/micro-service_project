@@ -1,10 +1,12 @@
-# Projet Architectures Micro-services – Partie 1 : application e-bank
+# Projet Architectures Micro-services : application e-bank
 
 Application de gestion de clients et de comptes bancaires découpée en micro-services Spring Boot /
-Spring Cloud.
+Spring Cloud (partie 1), complétée par un agent IA qui utilise les micro-services via MCP et répond
+en langage naturel par REST, Telegram et Discord (partie 2).
 
 **Technologies :** Java 21, Spring Boot 4.1, Spring Cloud 2025.1 (Gateway, Eureka, OpenFeign,
-Circuit Breaker), Resilience4J, Spring Data JPA, H2, Lombok et springdoc-openapi (Swagger UI).
+Circuit Breaker), Resilience4J, Spring Data JPA, H2, Lombok, springdoc-openapi (Swagger UI),
+Spring AI 2.0 (OpenAI, MCP, mémoire de conversation), telegrambots et JDA (Discord).
 
 ## Architecture
 
@@ -15,16 +17,21 @@ flowchart LR
     G --> E[ebank-service]
     E -- "OpenFeign + circuit breaker Resilience4J" --> C
     C & E & G -. enregistrement .-> D[("Eureka<br/>discovery-service")]
+    B["Clients du chatbot<br/>REST / Telegram / Discord"] --> A[ebank-ai-agent]
+    A -- "modèle" --> O(("OpenAI"))
+    A -- "client MCP" --> C
+    A -- "client MCP" --> E
 ```
 
 | Module | Port | Rôle |
 |---|---|---|
 | `discovery-service` | 8761 | annuaire Eureka |
-| `customer-service` | 8056 | gestion des clients |
-| `ebank-service` | 8057 | gestion des comptes bancaires |
+| `customer-service` | 8056 | gestion des clients, serveur MCP |
+| `ebank-service` | 8057 | gestion des comptes bancaires, serveur MCP |
 | `gateway-service` | 9999 | Spring Cloud Gateway, point d'entrée unique |
+| `ebank-ai-agent` | 8070 | agent IA (Spring AI) : chatbot REST, Telegram et Discord, client MCP |
 
-## Travail réalisé
+## Partie 1 : micro-services, OpenFeign, Resilience4J et gateway
 
 ### 1. Service Customer-Service
 
@@ -123,3 +130,73 @@ La documentation OpenAPI est générée par springdoc :
 |---|---|---|
 | customer-service | `http://localhost:8056/swagger-ui.html` | `http://localhost:8056/v3/api-docs` |
 | ebank-service | `http://localhost:8057/swagger-ui.html` | `http://localhost:8057/v3/api-docs` |
+
+## Partie 2 : agent IA, MCP et chatbots
+
+### 8. Agent IA basé sur Spring AI
+
+Module `ebank-ai-agent`. La classe `agents/EbankAiAgent` construit un `ChatClient` Spring AI relié à
+un modèle OpenAI, avec :
+
+- un message système qui décrit le rôle d'assistant de la banque et interdit d'inventer des données ;
+- les outils des micro-services, reçus via MCP (`defaultTools(tools)`) ;
+- une mémoire de conversation : `MessageChatMemoryAdvisor` et, comme demandé pour Spring Boot 4, un
+  `ChatMemory.CONVERSATION_ID` passé à chaque requête. Chaque utilisateur a sa propre conversation
+  (`C1` par défaut en REST, une par discussion Telegram et une par salon Discord).
+
+La clé OpenAI est lue dans la variable d'environnement `OPENAI_API_KEY` : elle n'apparaît ni dans le
+code ni dans le dépôt.
+
+### 9. Exposition des fonctionnalités des micro-services via MCP
+
+customer-service et ebank-service sont aussi des serveurs MCP (`spring-ai-starter-mcp-server-webmvc`,
+transport SSE sur `/sse`). Leurs méthodes annotées `@Tool` sont publiées comme outils MCP par un
+`MethodToolCallbackProvider` :
+
+| Serveur MCP | Outil | Rôle |
+|---|---|---|
+| `customer-mcp-server` (8056) | `getAllCustomers` | liste des clients |
+| | `getCustomerById(id)` | un client |
+| `ebank-mcp-server` (8057) | `getAllBankAccounts` | liste des comptes, avec leur client |
+| | `getBankAccountById(id)` | un compte, avec son client |
+| | `getBankAccountsByCustomerId(customerId)` | comptes d'un client |
+
+### 10. Tests des micro-services via un client MCP
+
+L'agent contient un client MCP (`spring-ai-starter-mcp-client`). Deux endpoints permettent de le
+tester sans passer par le modèle :
+
+- `GET /tools` : les 5 outils découverts sur les deux serveurs MCP ;
+- `GET /tools/{nom}?args={...}` : appel direct d'un outil. Par exemple, `getBankAccountsByCustomerId`
+  avec `{"customerId":2}` renvoie les 5 comptes de la cliente Imane, avec son nom récupéré par
+  ebank-service via OpenFeign.
+
+### 11. Connexion du chatbot aux micro-services avec MCP
+
+Le fichier `application.properties` de l'agent déclare les deux serveurs MCP :
+
+```properties
+spring.ai.mcp.client.sse.connections.customer-service.url=http://localhost:8056
+spring.ai.mcp.client.sse.connections.ebank-service.url=http://localhost:8057
+```
+
+Spring AI en fait un `ToolCallbackProvider` injecté dans `EbankAiAgent`. Le modèle choisit lui-même
+les outils à appeler : pour « Quels sont les comptes de Mohamed ? », il peut retrouver son
+identifiant avec `getAllCustomers`, puis appeler `getBankAccountsByCustomerId`.
+
+### 12. Client REST
+
+`GET /chat?query=...` renvoie la réponse de l'agent en texte. Le paramètre facultatif
+`conversationId` (`C1` par défaut) choisit la mémoire de conversation utilisée.
+
+### 13. Client Telegram
+
+`telegram/TelegramBot` (bibliothèque telegrambots 10, mode *long polling*) transmet chaque message
+reçu par le bot à l'agent et renvoie sa réponse. Le jeton du bot, fourni par BotFather, est lu dans
+la variable d'environnement `TELEGRAM_BOT_TOKEN` ; sans elle, le bot reste désactivé.
+
+### 14. Client Discord
+
+`discord/DiscordBot` (bibliothèque JDA 6) répond aux messages des salons où se trouve le bot. Le
+jeton est lu dans la variable d'environnement `DISCORD_BOT_TOKEN`, et l'intention privilégiée
+*Message Content* doit être activée dans le portail développeur Discord.
