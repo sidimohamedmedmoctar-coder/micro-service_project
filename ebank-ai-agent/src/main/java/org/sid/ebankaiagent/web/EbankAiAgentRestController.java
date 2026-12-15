@@ -1,8 +1,12 @@
 package org.sid.ebankaiagent.web;
 
 import org.sid.ebankaiagent.agents.EbankAiAgent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,6 +21,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @RestController
 public class EbankAiAgentRestController {
+    private static final Logger log = LoggerFactory.getLogger(EbankAiAgentRestController.class);
     private final EbankAiAgent agent;
     private final ToolCallbackProvider tools;
 
@@ -25,11 +30,20 @@ public class EbankAiAgentRestController {
         this.tools = tools;
     }
 
-    // Chatbot : GET /chat?query=Quels sont les comptes de Mohamed ?
+    // Chatbot : GET /chat?query=Quels+sont+les+comptes+de+Mohamed
+    // En cas d'erreur (clé OpenAI absente ou invalide, quota dépassé, réseau...), la cause est renvoyée
+    // en texte au lieu de la page d'erreur 500 générique
     @GetMapping(value = "/chat", produces = "text/plain;charset=UTF-8")
-    public String chat(@RequestParam String query,
-                       @RequestParam(defaultValue = "C1") String conversationId) {
-        return agent.chat(conversationId, query);
+    public ResponseEntity<String> chat(@RequestParam String query,
+                                       @RequestParam(defaultValue = "C1") String conversationId) {
+        try {
+            return ResponseEntity.ok(agent.chat(conversationId, query));
+        } catch (RuntimeException e) {
+            log.error("Erreur de l'agent IA", e);
+            Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);
+            return ResponseEntity.internalServerError()
+                    .body("Erreur de l'agent IA : " + cause.getClass().getSimpleName() + " : " + cause.getMessage());
+        }
     }
 
     // Client MCP : outils découverts sur les serveurs MCP des micro-services

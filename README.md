@@ -145,7 +145,7 @@ un modèle OpenAI, avec :
   (`C1` par défaut en REST, une par discussion Telegram et une par salon Discord).
 
 La clé OpenAI est lue dans la variable d'environnement `OPENAI_API_KEY` : elle n'apparaît ni dans le
-code ni dans le dépôt.
+code ni dans le dépôt. Si cette variable n'est pas définie, l'agent le signale dès son démarrage.
 
 ### 9. Exposition des fonctionnalités des micro-services via MCP
 
@@ -187,7 +187,9 @@ identifiant avec `getAllCustomers`, puis appeler `getBankAccountsByCustomerId`.
 ### 12. Client REST
 
 `GET /chat?query=...` renvoie la réponse de l'agent en texte. Le paramètre facultatif
-`conversationId` (`C1` par défaut) choisit la mémoire de conversation utilisée.
+`conversationId` (`C1` par défaut) choisit la mémoire de conversation utilisée. En cas d'erreur (clé
+OpenAI invalide, quota dépassé…), la cause est renvoyée en texte avec le statut 500, au lieu de la page
+d'erreur générique.
 
 ### 13. Client Telegram
 
