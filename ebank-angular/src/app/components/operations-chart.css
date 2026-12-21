@@ -1,0 +1,79 @@
+.plot {
+  position: relative;
+}
+
+svg {
+  display: block;
+  width: 100%;
+}
+
+text {
+  fill: var(--chart-ink);
+  font-size: 12px;
+}
+
+.grid {
+  stroke: var(--chart-grid);
+}
+
+.grid.axis {
+  stroke: var(--chart-axis);
+}
+
+path.credit {
+  fill: var(--chart-credit);
+}
+
+path.debit {
+  fill: var(--chart-debit);
+}
+
+.hit {
+  fill: transparent;
+}
+
+.hit.active {
+  fill: rgb(0 0 0 / 5%);
+}
+
+.legend {
+  color: var(--chart-ink);
+  display: flex;
+  font-size: 0.875rem;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.legend i {
+  border-radius: 2px;
+  display: inline-block;
+  height: 10px;
+  margin-right: 6px;
+  width: 10px;
+}
+
+.legend .credit {
+  background: var(--chart-credit);
+}
+
+.legend .debit {
+  background: var(--chart-debit);
+}
+
+.tip {
+  background: #fff;
+  border: 1px solid var(--chart-axis);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  margin-left: 12px;
+  padding: 6px 10px;
+  pointer-events: none;
+  position: absolute;
+  top: 8px;
+  white-space: nowrap;
+}
+
+.tip.flip {
+  margin-left: -12px;
+  transform: translateX(-100%);
+}

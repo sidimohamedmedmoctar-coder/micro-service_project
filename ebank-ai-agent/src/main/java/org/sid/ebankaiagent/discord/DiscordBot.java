@@ -14,17 +14,23 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-// Client Discord du chatbot : chaque message posté dans un salon où se trouve le bot est transmis à l'agent IA
+import java.util.Set;
+
+// Client Discord du chatbot : chaque message posté dans un salon où se trouve le bot est transmis à l'agent IA.
+// L'agent voit tous les clients : seuls les conseillers déclarés dans DISCORD_ADVISOR_IDS reçoivent une réponse.
 @Component
 public class DiscordBot extends ListenerAdapter {
     private static final Logger log = LoggerFactory.getLogger(DiscordBot.class);
     private final EbankAiAgent agent;
     private final String token;
+    private final Set<String> advisorIds;
     private JDA jda;
 
-    public DiscordBot(EbankAiAgent agent, @Value("${discord.bot.token:}") String token) {
+    public DiscordBot(EbankAiAgent agent, @Value("${discord.bot.token:}") String token,
+                      @Value("${discord.advisor.ids:}") Set<String> advisorIds) {
         this.agent = agent;
         this.token = token;
+        this.advisorIds = advisorIds;
     }
 
     @PostConstruct
@@ -52,6 +58,11 @@ public class DiscordBot extends ListenerAdapter {
         }
         String question = event.getMessage().getContentDisplay();
         if (question.isBlank()) {
+            return;
+        }
+        if (!advisorIds.contains(event.getAuthor().getId())) {
+            event.getChannel().sendMessage("Accès réservé aux conseillers de la banque. Votre identifiant Discord : "
+                    + event.getAuthor().getId()).queue();
             return;
         }
         String answer;

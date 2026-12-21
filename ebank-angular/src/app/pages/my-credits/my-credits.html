@@ -1,0 +1,92 @@
+<h1 class="h3 mb-3">Mes demandes de crédit</h1>
+
+@if (created(); as request) {
+  <div class="alert alert-success">
+    Votre demande est enregistrée sous la référence <strong>{{ request.reference }}</strong
+    >. Statut : {{ request.statusLabel }}.
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2 class="h5">Nouvelle demande</h2>
+    @if (confirming()) {
+      <p class="mb-3">
+        Vous demandez un crédit de <strong>{{ form.value.amount | number: '1.0-2' }} DH</strong> sur
+        <strong>{{ form.value.durationMonths }} mois</strong>. Confirmez-vous le dépôt ?
+      </p>
+      <button class="btn btn-primary me-2" [disabled]="sending()" (click)="confirm()">
+        Confirmer le dépôt
+      </button>
+      <button class="btn btn-outline-secondary" [disabled]="sending()" (click)="confirming.set(false)">
+        Modifier
+      </button>
+    } @else {
+      <form class="row g-3 align-items-start" [formGroup]="form" (ngSubmit)="review()">
+        <div class="col-md-4">
+          <label class="form-label" for="amount">Montant (DH)</label>
+          <input
+            id="amount"
+            type="number"
+            class="form-control"
+            formControlName="amount"
+            [class.is-invalid]="form.controls.amount.touched && form.controls.amount.invalid"
+          />
+          <div class="form-text">Entre 1 000 et 1 000 000 DH</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="duration">Durée (mois)</label>
+          <input
+            id="duration"
+            type="number"
+            class="form-control"
+            formControlName="durationMonths"
+            [class.is-invalid]="form.controls.durationMonths.touched && form.controls.durationMonths.invalid"
+          />
+          <div class="form-text">Entre 6 et 360 mois</div>
+        </div>
+        <div class="col-md-4 pt-md-2">
+          <button class="btn btn-primary mt-md-4">Continuer</button>
+        </div>
+      </form>
+    }
+  </div>
+</div>
+
+@if (requests(); as list) {
+  @if (list.length) {
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Déposée le</th>
+            <th class="text-end">Montant (DH)</th>
+            <th class="text-end">Durée</th>
+            <th>Canal</th>
+            <th>Statut</th>
+            <th>Motif de la décision</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (request of list; track request.reference) {
+            <tr>
+              <td>{{ request.reference }}</td>
+              <td>{{ request.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td class="text-end">{{ request.amount | number: '1.2-2' }}</td>
+              <td class="text-end">{{ request.durationMonths }} mois</td>
+              <td>{{ request.channel === 'TELEGRAM' ? 'Telegram' : 'Application web' }}</td>
+              <td><app-status-badge [request]="request" /></td>
+              <td>{{ request.decisionReason }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="text-secondary">Vous n'avez pas encore déposé de demande.</p>
+  }
+}

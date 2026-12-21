@@ -1,0 +1,45 @@
+<div class="legend">
+  <span><i class="credit"></i>Crédits</span>
+  <span><i class="debit"></i>Débits</span>
+</div>
+<div class="plot" (mouseleave)="hovered.set(null)">
+  <svg [attr.viewBox]="viewBox" role="img" aria-label="Montants crédités et débités par période, en dirhams">
+    @for (tick of ticks(); track tick.value) {
+      <line
+        [class.axis]="tick.value === 0"
+        class="grid"
+        [attr.x1]="left"
+        [attr.x2]="right"
+        [attr.y1]="tick.y"
+        [attr.y2]="tick.y"
+      />
+      <text [attr.x]="left - 8" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.value | number }}</text>
+    }
+    @for (bar of bars(); track bar.point.start; let i = $index) {
+      <path class="credit" [attr.d]="bar.credit" />
+      <path class="debit" [attr.d]="bar.debit" />
+      @if (bar.label) {
+        <text [attr.x]="bar.center" [attr.y]="baseline + 18" text-anchor="middle">
+          {{ bar.point.start | date: 'HH:mm' }}
+        </text>
+      }
+      <rect
+        class="hit"
+        [class.active]="hovered() === i"
+        [attr.x]="bar.slotX"
+        [attr.y]="top"
+        [attr.width]="bar.band"
+        [attr.height]="baseline - top"
+        (mouseenter)="hovered.set(i)"
+      />
+    }
+  </svg>
+  @if (tooltip(); as t) {
+    <div class="tip" [style.left.%]="t.left" [class.flip]="t.flip">
+      <strong>{{ t.point.start | date: 'HH:mm' }}</strong>
+      <div>Crédits : {{ t.point.creditTotal | number: '1.2-2' }} DH</div>
+      <div>Débits : {{ t.point.debitTotal | number: '1.2-2' }} DH</div>
+      <div>Opérations : {{ t.point.operations }}</div>
+    </div>
+  }
+</div>

@@ -6,8 +6,9 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Service;
 
-// Agent IA de la banque : un modèle OpenAI (via Spring AI) qui utilise, grâce au client MCP,
-// les outils exposés par customer-service et ebank-service, avec une mémoire de conversation
+// Agent IA du conseiller : un modèle OpenAI (via Spring AI) qui utilise, grâce au client MCP,
+// les outils exposés par customer-service et ebank-service, avec une mémoire de conversation.
+// Il voit tous les clients : il est réservé au conseiller. Les clients passent par CustomerAgent (Telegram).
 @Service
 public class EbankAiAgent {
     private final ChatClient chatClient;
@@ -31,7 +32,7 @@ public class EbankAiAgent {
         return chat("C1", query);
     }
 
-    // Chaque conversation (utilisateur REST, discussion Telegram, salon Discord) a sa propre mémoire
+    // Chaque conversation (conseiller connecté, salon Discord) a sa propre mémoire
     public String chat(String conversationId, String query) {
         return chatClient.prompt(query)
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))

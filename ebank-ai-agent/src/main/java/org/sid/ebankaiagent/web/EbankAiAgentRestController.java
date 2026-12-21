@@ -7,6 +7,8 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,7 +21,9 @@ import java.util.Map;
 
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
+// L'agent donne accès à tous les clients de la banque : il est réservé au conseiller
 @RestController
+@PreAuthorize("hasRole('CONSEILLER')")
 public class EbankAiAgentRestController {
     private static final Logger log = LoggerFactory.getLogger(EbankAiAgentRestController.class);
     private final EbankAiAgent agent;
@@ -31,13 +35,15 @@ public class EbankAiAgentRestController {
     }
 
     // Chatbot : GET /chat?query=Quels+sont+les+comptes+de+Mohamed
+    // La mémoire de conversation est propre à chaque conseiller.
     // En cas d'erreur (clé OpenAI absente ou invalide, quota dépassé, réseau...), la cause est renvoyée
     // en texte au lieu de la page d'erreur 500 générique
     @GetMapping(value = "/chat", produces = "text/plain;charset=UTF-8")
     public ResponseEntity<String> chat(@RequestParam String query,
-                                       @RequestParam(defaultValue = "C1") String conversationId) {
+                                       @RequestParam(defaultValue = "C1") String conversationId,
+                                       Authentication user) {
         try {
-            return ResponseEntity.ok(agent.chat(conversationId, query));
+            return ResponseEntity.ok(agent.chat(user.getName() + "-" + conversationId, query));
         } catch (RuntimeException e) {
             log.error("Erreur de l'agent IA", e);
             Throwable cause = NestedExceptionUtils.getMostSpecificCause(e);

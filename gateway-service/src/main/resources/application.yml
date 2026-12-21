@@ -13,6 +13,18 @@ spring:
               uri: lb://EBANK-SERVICE
               predicates:
                 - Path=/accounts/**
+            - id: r3
+              uri: lb://CREDIT-SERVICE
+              predicates:
+                - Path=/credit-requests/**,/telegram-links/**
+            - id: r4
+              uri: lb://ANALYTICS-SERVICE
+              predicates:
+                - Path=/analytics/**
+            - id: r5
+              uri: lb://EBANK-AI-AGENT
+              predicates:
+                - Path=/chat/**,/tools/**
           # Routes dynamiques : une route par service enregistré dans Eureka
           # (ex : /customer-service/customers, /ebank-service/accounts)
           discovery:

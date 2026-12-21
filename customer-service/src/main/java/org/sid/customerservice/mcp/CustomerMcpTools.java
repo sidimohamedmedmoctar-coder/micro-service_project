@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// Fonctionnalités de customer-service exposées aux agents IA via MCP (transport SSE : /sse)
+// Fonctionnalités de customer-service exposées aux agents IA via MCP (Streamable HTTP : /mcp)
 @Component
 public class CustomerMcpTools {
     private final CustomerService customerService;

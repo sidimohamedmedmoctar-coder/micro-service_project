@@ -1,0 +1,28 @@
+<div class="col-lg-8">
+  <h1 class="h3 mb-3">Mon compte Telegram</h1>
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+  @if (status(); as s) {
+    @if (s.linked) {
+      <div class="alert alert-success">
+        Votre compte Telegram est associé depuis le {{ s.linkedAt | date: "dd/MM/yyyy 'à' HH:mm" }}. Envoyez
+        /credit au bot pour déposer une demande, ou /mesdemandes pour les suivre.
+      </div>
+      <button class="btn btn-outline-danger" (click)="unlink()">Dissocier ce compte</button>
+    } @else {
+      <p>
+        Associez votre compte Telegram pour déposer et suivre vos demandes de crédit depuis le chatbot. Le
+        code est personnel, valable 10 minutes et utilisable une seule fois.
+      </p>
+      @if (code(); as c) {
+        <p>Envoyez ce message au bot, en discussion privée :</p>
+        <p class="fs-4 font-monospace">/link {{ c.code }}</p>
+        <p class="text-secondary">Valable jusqu'à {{ c.expiresAt | date: 'HH:mm' }}.</p>
+      }
+      <button class="btn btn-primary" (click)="generate()">
+        {{ code() ? 'Générer un autre code' : 'Générer un code' }}
+      </button>
+    }
+  }
+</div>

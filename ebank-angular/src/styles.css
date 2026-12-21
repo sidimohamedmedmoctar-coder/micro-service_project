@@ -1,0 +1,20 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+/* Couleurs des graphiques (paire vérifiée pour le daltonisme) */
+:root {
+  --chart-credit: #257de0;
+  --chart-debit: #f47230;
+  --chart-ink: #666666;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+}
+
+.stat {
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+td {
+  vertical-align: middle;
+}

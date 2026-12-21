@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-// Fonctionnalités d'ebank-service exposées aux agents IA via MCP (transport SSE : /sse)
+// Fonctionnalités d'ebank-service exposées aux agents IA via MCP (Streamable HTTP : /mcp)
 @Component
 public class EbankMcpTools {
     private final EbankService ebankService;

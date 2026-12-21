@@ -1,0 +1,16 @@
+<div class="col-lg-8">
+  <h1 class="h3">Bienvenue sur E-Bank</h1>
+  @if (auth.unavailable()) {
+    <div class="alert alert-danger">
+      Le serveur de connexion (Keycloak) est inaccessible. Démarrez-le, puis rechargez la page.
+    </div>
+  } @else if (auth.authenticated) {
+    <div class="alert alert-warning">Votre compte n'a accès à aucun espace de cette application.</div>
+  } @else {
+    <p>
+      Déposez une demande de crédit et suivez son traitement. Les conseillers étudient les demandes et
+      consultent l'activité des comptes en temps réel.
+    </p>
+    <button class="btn btn-primary" (click)="auth.login()">Se connecter</button>
+  }
+</div>

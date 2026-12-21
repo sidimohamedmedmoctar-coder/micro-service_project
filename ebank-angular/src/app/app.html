@@ -1,0 +1,28 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+  <div class="container">
+    <a class="navbar-brand" routerLink="/">E-Bank</a>
+    <div class="navbar-nav flex-row flex-wrap gap-3 me-auto">
+      @if (auth.hasRole('CLIENT')) {
+        <a class="nav-link" routerLink="/mes-demandes" routerLinkActive="active">Mes demandes</a>
+        <a class="nav-link" routerLink="/mes-comptes" routerLinkActive="active">Mes comptes</a>
+        <a class="nav-link" routerLink="/telegram" routerLinkActive="active">Telegram</a>
+      }
+      @if (auth.hasRole('CONSEILLER')) {
+        <a class="nav-link" routerLink="/tableau-de-bord" routerLinkActive="active">Tableau de bord</a>
+        <a class="nav-link" routerLink="/demandes" routerLinkActive="active">Demandes</a>
+        <a class="nav-link" routerLink="/clients" routerLinkActive="active">Clients et comptes</a>
+        <a class="nav-link" routerLink="/assistant" routerLinkActive="active">Assistant IA</a>
+      }
+    </div>
+    @if (auth.authenticated) {
+      <span class="navbar-text me-3">{{ auth.fullName }}</span>
+      <button class="btn btn-outline-light btn-sm" (click)="auth.logout()">Déconnexion</button>
+    } @else {
+      <button class="btn btn-outline-light btn-sm" (click)="auth.login()">Connexion</button>
+    }
+  </div>
+</nav>
+
+<main class="container pb-5">
+  <router-outlet />
+</main>

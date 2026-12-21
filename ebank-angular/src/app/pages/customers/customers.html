@@ -1,0 +1,99 @@
+<h1 class="h3 mb-3">Clients et comptes</h1>
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
+<table class="table">
+  <thead>
+    <tr>
+      <th>Identifiant</th>
+      <th>Nom</th>
+      <th>E-mail</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (customer of customers(); track customer.id) {
+      <tr [class.table-active]="selected()?.id === customer.id">
+        <td>{{ customer.id }}</td>
+        <td>{{ customer.name }}</td>
+        <td>{{ customer.email }}</td>
+        <td class="text-end">
+          <button class="btn btn-outline-primary btn-sm" (click)="select(customer)">Comptes</button>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (selected(); as customer) {
+  <h2 class="h5">Comptes de {{ customer.name }}</h2>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Compte</th>
+        <th>Type</th>
+        <th class="text-end">Solde (DH)</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of customerAccounts(); track item.id) {
+        <tr [class.table-active]="account()?.id === item.id">
+          <td>{{ item.id }}</td>
+          <td>{{ item.type }}</td>
+          <td class="text-end">{{ item.balance | number: '1.2-2' }}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-primary btn-sm" (click)="account.set(item)">
+              Nouvelle opération
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (account(); as current) {
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5">Opération sur le compte {{ current.id }}</h2>
+      @if (message()) {
+        <div class="alert alert-success">{{ message() }}</div>
+      }
+      <form class="row g-3 align-items-end" (ngSubmit)="save()">
+        <div class="col-md-3">
+          <label class="form-label" for="type">Type</label>
+          <select id="type" class="form-select" name="type" [(ngModel)]="type">
+            <option value="CREDIT">Crédit (versement)</option>
+            <option value="DEBIT">Débit (retrait)</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="amount">Montant (DH)</label>
+          <input
+            id="amount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            class="form-control"
+            name="amount"
+            [(ngModel)]="amount"
+          />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="description">Libellé</label>
+          <input
+            id="description"
+            class="form-control"
+            name="description"
+            maxlength="200"
+            [(ngModel)]="description"
+          />
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-primary" [disabled]="sending() || !amount || amount <= 0">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

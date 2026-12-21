@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Données locales (H2, Kafka Streams) ###
+data/

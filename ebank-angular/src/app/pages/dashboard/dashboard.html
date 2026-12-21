@@ -1,0 +1,150 @@
+<h1 class="h3 mb-3">Tableau de bord</h1>
+
+<section class="mb-5">
+  <h2 class="h5">Demandes de crédit</h2>
+  <form class="row g-3 mb-3 align-items-end" (ngSubmit)="applyPeriod()">
+    <div class="col-auto">
+      <label class="form-label" for="from">Déposées du</label>
+      <input id="from" type="date" class="form-control" name="from" [(ngModel)]="from" />
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="to">au</label>
+      <input id="to" type="date" class="form-control" name="to" [(ngModel)]="to" />
+    </div>
+    <div class="col-auto"><button class="btn btn-primary">Afficher</button></div>
+  </form>
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+  @if (stats(); as s) {
+    <div class="row row-cols-2 row-cols-lg-4 g-3">
+      <div class="col">
+        <div class="card card-body h-100">
+          <div class="text-secondary">En attente</div>
+          <div class="stat">{{ s.pending }}</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card card-body h-100">
+          <div class="text-secondary">Acceptées</div>
+          <div class="stat">{{ s.accepted }}</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card card-body h-100">
+          <div class="text-secondary">Refusées</div>
+          <div class="stat">{{ s.rejected }}</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card card-body h-100">
+          <div class="text-secondary">Délai moyen de décision</div>
+          <div class="stat">{{ averageDelay() }}</div>
+        </div>
+      </div>
+    </div>
+    <p class="text-secondary mt-2 mb-0">
+      {{ s.total }} demande(s) sur la période, dont {{ s.byChannel['ANGULAR'] }} par l'application web et
+      {{ s.byChannel['TELEGRAM'] }} par Telegram.
+    </p>
+  }
+</section>
+
+<section>
+  <h2 class="h5">Opérations bancaires en temps réel</h2>
+  <div class="row g-3 mb-3 align-items-end">
+    <div class="col-auto">
+      <label class="form-label" for="minutes">Période</label>
+      <select id="minutes" class="form-select" [ngModel]="minutes()" (ngModelChange)="minutes.set(+$event)">
+        <option [value]="15">15 dernières minutes</option>
+        <option [value]="60">Dernière heure</option>
+        <option [value]="1440">24 dernières heures</option>
+      </select>
+    </div>
+  </div>
+  @if (!connected()) {
+    <div class="alert alert-warning">Connexion au service d'analyse perdue. Nouvelle tentative en cours.</div>
+  }
+  @if (snapshot(); as data) {
+    @if (!data.ready) {
+      <div class="alert alert-info">
+        L'analyse démarre. Si ce message reste affiché, vérifiez que Kafka est lancé.
+      </div>
+    }
+    <div class="row row-cols-1 row-cols-md-3 g-3 mb-3">
+      <div class="col">
+        <div class="card card-body">
+          <div class="text-secondary">Opérations</div>
+          <div class="stat">{{ data.total.operations }}</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card card-body">
+          <div class="text-secondary">Crédits cumulés (DH)</div>
+          <div class="stat">{{ data.total.creditTotal | number: '1.2-2' }}</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card card-body">
+          <div class="text-secondary">Débits cumulés (DH)</div>
+          <div class="stat">{{ data.total.debitTotal | number: '1.2-2' }}</div>
+        </div>
+      </div>
+    </div>
+    <h3 class="h6">Montants par {{ data.minutes > 60 ? 'heure' : 'minute' }} (DH)</h3>
+    <app-operations-chart [points]="data.timeline" />
+    <details class="mb-4">
+      <summary>Voir les valeurs du graphique</summary>
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>Début</th>
+            <th class="text-end">Opérations</th>
+            <th class="text-end">Crédits (DH)</th>
+            <th class="text-end">Débits (DH)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (point of data.timeline; track point.start) {
+            <tr>
+              <td>{{ point.start | date: 'dd/MM HH:mm' }}</td>
+              <td class="text-end">{{ point.operations }}</td>
+              <td class="text-end">{{ point.creditTotal | number: '1.2-2' }}</td>
+              <td class="text-end">{{ point.debitTotal | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+
+    <h3 class="h6">Par compte</h3>
+    @if (data.accounts.length) {
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Compte</th>
+              <th class="text-end">Opérations</th>
+              <th class="text-end">Crédits (DH)</th>
+              <th class="text-end">Débits (DH)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of data.accounts; track account.accountId) {
+              <tr>
+                <td>{{ account.accountId }}</td>
+                <td class="text-end">{{ account.stats.operations }}</td>
+                <td class="text-end">{{ account.stats.creditTotal | number: '1.2-2' }}</td>
+                <td class="text-end">{{ account.stats.debitTotal | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="text-secondary">
+        Aucune opération sur cette période. Enregistrez-en une depuis la page Clients et comptes.
+      </p>
+    }
+  }
+</section>

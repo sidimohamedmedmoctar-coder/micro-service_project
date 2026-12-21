@@ -1,0 +1,29 @@
+<div class="col-lg-8">
+  <h1 class="h3 mb-3">Assistant IA</h1>
+  <p class="text-secondary">
+    Posez une question sur les clients et leurs comptes, par exemple « Quels sont les comptes de Mohamed ? ».
+  </p>
+  @for (message of messages(); track $index) {
+    <div
+      class="p-3 mb-2 rounded"
+      style="white-space: pre-wrap"
+      [class.bg-primary-subtle]="message.author === 'user'"
+      [class.bg-light]="message.author === 'agent'"
+      [class.bg-danger-subtle]="message.author === 'error'"
+      >{{ message.text }}</div
+    >
+  }
+  @if (waiting()) {
+    <p class="text-secondary">L'assistant prépare sa réponse…</p>
+  }
+  <form class="d-flex gap-2 mt-3" (ngSubmit)="send()">
+    <input
+      class="form-control"
+      name="question"
+      aria-label="Votre question"
+      placeholder="Votre question"
+      [(ngModel)]="question"
+    />
+    <button class="btn btn-primary" [disabled]="waiting()">Envoyer</button>
+  </form>
+</div>

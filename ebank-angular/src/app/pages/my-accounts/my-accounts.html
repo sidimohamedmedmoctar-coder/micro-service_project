@@ -1,0 +1,58 @@
+<h1 class="h3 mb-3">Mes comptes</h1>
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
+<div class="table-responsive">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Compte</th>
+        <th>Type</th>
+        <th class="text-end">Solde (DH)</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (account of accounts(); track account.id) {
+        <tr [class.table-active]="selected()?.id === account.id">
+          <td>{{ account.id }}</td>
+          <td>{{ account.type }}</td>
+          <td class="text-end">{{ account.balance | number: '1.2-2' }}</td>
+          <td class="text-end">
+            <button class="btn btn-outline-primary btn-sm" (click)="select(account)">Opérations</button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (selected()) {
+  <h2 class="h5">Opérations du compte</h2>
+  @if (operations().length) {
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Libellé</th>
+          <th class="text-end">Montant (DH)</th>
+          <th class="text-end">Solde après (DH)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (operation of operations(); track operation.id) {
+          <tr>
+            <td>{{ operation.date | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td>{{ operation.type === 'DEBIT' ? 'Débit' : 'Crédit' }}</td>
+            <td>{{ operation.description }}</td>
+            <td class="text-end">{{ operation.amount | number: '1.2-2' }}</td>
+            <td class="text-end">{{ operation.balanceAfter | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="text-secondary">Aucune opération sur ce compte.</p>
+  }
+}
