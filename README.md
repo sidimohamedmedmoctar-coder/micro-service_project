@@ -8,6 +8,46 @@ temps réel avec Kafka Streams, la sécurité Keycloak et un frontend Angular (p
 Circuit Breaker, Stream), Resilience4J, Kafka Streams, Spring Security (OAuth 2.0), Keycloak 19,
 Spring Data JPA, H2, springdoc-openapi, Spring AI 2.0 (OpenAI, MCP), telegrambots, JDA, Angular 21.
 
+## Sommaire
+
+- [Démonstration](#démonstration)
+- [Architecture](#architecture)
+- [Lancer le projet](#lancer-le-projet)
+  - [Comptes de démonstration](#comptes-de-démonstration)
+- [Scénarios de test](#scénarios-de-test)
+  - [Résultats en images](#résultats-en-images)
+- [Partie 1 : micro-services, OpenFeign, Resilience4J et gateway](#partie-1--micro-services-openfeign-resilience4j-et-gateway)
+  - [1. Service Customer-Service](#1-service-customer-service)
+  - [2. Service EBank-Service](#2-service-ebank-service)
+  - [3. Communication entre les deux services avec OpenFeign](#3-communication-entre-les-deux-services-avec-openfeign)
+  - [4. Fault Tolerance avec Circuit Breaker : Resilience4J](#4-fault-tolerance-avec-circuit-breaker--resilience4j)
+  - [5. Gateway](#5-gateway)
+  - [6. Discovery Service](#6-discovery-service)
+  - [7. Tests avec un client REST et Swagger UI](#7-tests-avec-un-client-rest-et-swagger-ui)
+- [Partie 2 : agent IA, MCP et chatbots](#partie-2--agent-ia-mcp-et-chatbots)
+  - [8. Agent IA basé sur Spring AI](#8-agent-ia-basé-sur-spring-ai)
+  - [9. Exposition des fonctionnalités des micro-services via MCP](#9-exposition-des-fonctionnalités-des-micro-services-via-mcp)
+  - [10. Tests des micro-services via un client MCP](#10-tests-des-micro-services-via-un-client-mcp)
+  - [11. Connexion du chatbot aux micro-services avec MCP](#11-connexion-du-chatbot-aux-micro-services-avec-mcp)
+  - [12. Client REST](#12-client-rest)
+  - [13. Client Telegram](#13-client-telegram)
+  - [14. Client Discord](#14-client-discord)
+- [Partie 3 : crédit, temps réel, sécurité et Angular](#partie-3--crédit-temps-réel-sécurité-et-angular)
+  - [15. Sécurité avec Keycloak](#15-sécurité-avec-keycloak)
+  - [16. Microservice de demandes de crédit](#16-microservice-de-demandes-de-crédit)
+  - [17. Dépôt par Telegram via MCP](#17-dépôt-par-telegram-via-mcp)
+  - [18. Analyse temps réel avec Kafka Streams](#18-analyse-temps-réel-avec-kafka-streams)
+  - [19. Frontend Angular](#19-frontend-angular)
+  - [20. Gateway et configuration centralisée](#20-gateway-et-configuration-centralisée)
+  - [21. Extension : suivi des demandes via Telegram](#21-extension--suivi-des-demandes-via-telegram)
+
+## Démonstration
+
+Un client dépose une demande de crédit, un conseiller la traite, puis le tableau de bord suit les
+opérations bancaires en temps réel :
+
+![Démonstration du projet E-Bank](captures/demo.gif)
+
 ## Architecture
 
 ```mermaid
@@ -148,6 +188,63 @@ curl.exe -i http://localhost:9999/credit-requests
 
 `mvn test` dans `credit-service` et `ebank-ai-agent` rejoue ces règles automatiquement.
 
+### Résultats en images
+
+**Scénario 1 : dépôt depuis Angular**
+
+![Récapitulatif à confirmer avant le dépôt](captures/depot-confirmation.png)
+
+*Récapitulatif à confirmer avant le dépôt*
+
+![Demande enregistrée avec sa référence, statut « En attente »](captures/depot-reference.png)
+
+*Demande enregistrée avec sa référence, statut « En attente »*
+
+**Scénario 2 : association du compte Telegram**
+
+![Code personnel à envoyer au bot, valable 10 minutes et utilisable une seule fois](captures/telegram-code.png)
+
+*Code personnel à envoyer au bot, valable 10 minutes et utilisable une seule fois*
+
+**Scénarios 3 et 5 : traitement par le conseiller**
+
+![Décision avec un motif obligatoire](captures/conseiller-decision.png)
+
+*Décision avec un motif obligatoire*
+
+![Demandes des deux canaux : la deuxième a été déposée avec le bot Telegram](captures/conseiller-demandes.png)
+
+*Demandes des deux canaux : la deuxième a été déposée avec le bot Telegram*
+
+![Le client voit la décision et son motif](captures/client-suivi.png)
+
+*Le client voit la décision et son motif*
+
+**Scénarios 6 et 8 : opérations et tableau de bord**
+
+![Enregistrement d’une opération bancaire](captures/operation-compte.png)
+
+*Enregistrement d’une opération bancaire*
+
+![Indicateurs de crédit et analyse des opérations avec Kafka Streams](captures/tableau-de-bord.png)
+
+*Indicateurs de crédit et analyse des opérations avec Kafka Streams*
+
+![Comptes et opérations vus par le client](captures/client-comptes.png)
+
+*Comptes et opérations vus par le client*
+
+**Scénario 9 : seconde décision refusée**
+
+```json
+{
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Cette demande a déjà été traitée : sa décision est conservée",
+  "instance": "/credit-requests/CR-2026-AP6DKE/decision"
+}
+```
+
 ## Partie 1 : micro-services, OpenFeign, Resilience4J et gateway
 
 ### 1. Service Customer-Service
@@ -238,6 +335,10 @@ Les routes ajoutées dans la partie 3 sont décrites au point 20.
 `discovery-service` (`@EnableEurekaServer`, port 8761). Tous les services
 s'y enregistrent au démarrage.
 
+![Services enregistrés dans Eureka](captures/eureka.png)
+
+*Services enregistrés dans Eureka*
+
 ### 7. Tests avec un client REST et Swagger UI
 
 Les endpoints ont été testés directement sur chaque service et à travers la gateway
@@ -249,6 +350,14 @@ La documentation OpenAPI est générée par springdoc :
 |---|---|---|
 | customer-service | `http://localhost:8056/swagger-ui.html` | `http://localhost:8056/v3/api-docs` |
 | ebank-service | `http://localhost:8057/swagger-ui.html` | `http://localhost:8057/v3/api-docs` |
+
+![Swagger UI de customer-service](captures/swagger-customer.png)
+
+*Swagger UI de customer-service*
+
+![Swagger UI de ebank-service](captures/swagger-ebank.png)
+
+*Swagger UI de ebank-service*
 
 ## Partie 2 : agent IA, MCP et chatbots
 
@@ -289,6 +398,12 @@ conseiller depuis la partie 3, permettent de le tester sans passer par le modèl
 - `GET /tools/{nom}?args={...}` : appel direct d'un outil. Par exemple, `getBankAccountsByCustomerId`
   avec `{"customerId":2}` renvoie les 5 comptes de la cliente Imane, avec son nom récupéré par
   ebank-service via OpenFeign.
+
+Réponse obtenue pour `getCustomerById` avec `{"id":2}` :
+
+```json
+[{ "text": "{\"id\":2,\"name\":\"Imane\",\"email\":\"Imane@gmail.com\"}" }]
+```
 
 ### 11. Connexion du chatbot aux micro-services avec MCP
 
@@ -341,6 +456,10 @@ autorités Spring Security. Les droits sont contrôlés côté serveur avec `@Pr
 
 Le propriétaire d'une demande est toujours l'identifiant (`sub`) du jeton, jamais une valeur envoyée par
 le navigateur. Les appels OpenFeign transmettent le jeton de l'utilisateur au service appelé.
+
+![Page de connexion Keycloak du realm E-Bank](captures/connexion-keycloak.png)
+
+*Page de connexion Keycloak du realm E-Bank*
 
 ### 16. Microservice de demandes de crédit
 
